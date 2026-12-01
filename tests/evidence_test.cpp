@@ -35,6 +35,7 @@ int main() {
     check({one,changed,disconnected},Evidence::unknown);
     check({one,disconnected,changed},Evidence::unknown);
     check({one,two,disconnected},Evidence::conflicting);
+    check({one,disconnected,two},Evidence::conflicting);
     require(assess(b,{one,two},now,30s)==Evidence::unknown);
     require(assess(a,{one,two},now,0s)==Evidence::unknown);
     RecoveryPermission permit{a,now-1s,now+10s,true};
