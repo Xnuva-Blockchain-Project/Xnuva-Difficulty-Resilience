@@ -40,3 +40,18 @@ The ASERT integer formulation follows the [Bitcoin Cash November 2020 specificat
 No algorithm, parameter set, emergency difficulty rule, production integration or activation is approved. The current simulator does not enforce consensus timestamp rules, model reorgs, sample Poisson arrivals or establish security. A production module must use deterministic checked arithmetic, independently verified vectors and per-currency consensus qualification. Hybrid chains require separate PoS analysis.
 
 Permissionless mining; no operator/IP/address limits, privileged miners or confiscation of valid rewards.
+
+## Phoenix operational resilience — RC01
+
+Owner decision: preserve the original difficulty algorithm and parameters. Try
+consensus-neutral operational resilience before considering any more radical
+consensus changes. No alternative target rule may be integrated into Phoenix.
+The research roadmap above is offline only.
+
+[RC01 controller contract](docs/RC01-CONTROLLER.md) introduces a C++17 local
+decision policy and exhaustive 3,072 input-combination test plus transition
+checks. The controller defaults to stopped or fail-closed; it cannot manufacture
+a recovery permission, choose a chain or alter target/consensus. Explicit user
+mining intent is mandatory. Stale-tip recovery requires corroborated current-parent
+evidence and a separately qualified recovery permission. Runtime integration and
+execution qualification remain open. No public network is changed.
