@@ -27,3 +27,24 @@ checks), plus eight advisory mapping checks. All must preserve the existing
 mining policy exactly. No core or live node changed. Real network baseline,
 actual signal adapter, integrated regression and sustained operation remain
 separate gates.
+
+## Mandatory escalation order — owner directive, 1 December 2026
+
+The circuit breaker is a last resort, additional to all ordinary resilience
+methods. Prioritize existing core validation and chain selection, peer
+discovery and corroboration, safe template refresh, cooperative worker
+recovery, bounded stale-tip recovery where permitted, and adaptive anomaly
+assessment. Assess remaining liveness risk and CPU accessibility after
+applicable ordinary measures have been attempted or ruled out, using
+recorded evidence rather than a single hash-rate threshold.
+
+A high-power observation alone, genuine adoption, or an unverified hardware
+or ownership inference must never authorize a pause. Do not delay mandatory
+validation, user stop, or other existing safety interlocks while assessing
+escalation. The assessment is advisory; no automatic circuit-breaker
+execution is authorized. Exhaustion of ordinary measures is necessary but
+not sufficient for a network-wide intervention: separately approved and
+qualified deterministic consensus rules, bounded interruption, automatic
+reset, repeat-trigger abuse resistance, and private-chain analysis would
+also be required. If no safe design exists, leave the breaker disabled.
+No changes to historical difficulty or live networks.
