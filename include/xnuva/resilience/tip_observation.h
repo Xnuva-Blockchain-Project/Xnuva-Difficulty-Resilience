@@ -19,6 +19,7 @@ class TipObservation {
     std::int64_t m_last{0};
     std::uint64_t m_count{0};
     double m_work{0};
+    bool m_discontinuous{true};
     void begin(std::int64_t now) noexcept {
         m_start=now;
         m_last=now;
@@ -26,7 +27,9 @@ class TipObservation {
         m_work=0;
     }
 public:
+    bool discontinuous() const noexcept { return m_discontinuous; }
     void reset() noexcept {
+        m_discontinuous=true;
         m_start.reset();
         m_last=0;
         m_count=0;
@@ -41,9 +44,11 @@ public:
         if (!m_start || !extends_previous || now<m_last ||
             now-m_last>max_gap_ms || !std::isfinite(work) || work<=0 ||
             m_count>=1000000 || !std::isfinite(m_work+work)) {
+            m_discontinuous=true;
             begin(now);
             return std::nullopt;
         }
+        m_discontinuous=false;
         m_last=now;
         ++m_count;
         m_work+=work;
