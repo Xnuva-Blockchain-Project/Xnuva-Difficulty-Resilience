@@ -34,6 +34,8 @@ jobs:
           cat distributed-breaker-results.json
           python -m resilience.volatility_experiment > volatility-results.json
           cat volatility-results.json
+          python -m resilience.volatility_retarget > volatility-retarget-results.json
+          cat volatility-retarget-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: circuit-breaker-${{ matrix.python }}
@@ -45,6 +47,7 @@ jobs:
             cooldown-results.json
             distributed-breaker-results.json
             volatility-results.json
+            volatility-retarget-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
