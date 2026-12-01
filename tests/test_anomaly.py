@@ -46,3 +46,34 @@ class Anomaly(unittest.TestCase):
         for w,s,e in ((-1,0,1),(1,1,1),(float("nan"),0,1),(1,0,float("inf"))):
             with self.assertRaises(ValueError):
                 Detector().observe(work=w,start=s,end=e)
+
+    def test_sustained_lower_regime_rebases(self):
+        r=trace([1]*12+[1e6]*20+[1]*12)
+        self.assertEqual(r[32].signal,Signal.POWER_COLLAPSE)
+        self.assertEqual(r[37].signal,Signal.SUSTAINED_DECREASE)
+        self.assertEqual(r[-1].signal,Signal.NORMAL)
+        self.assertEqual(r[-1].baseline,1)
+        self.assertTrue(all(a.advisory_only for a in r))
+
+    def test_no_rebase_on_zero(self):
+        r=trace([1]*12+[1e6]*20+[0]*40)
+        self.assertEqual(r[32].signal,Signal.POWER_COLLAPSE)
+        self.assertEqual(r[-1].signal,Signal.LOW_POWER)
+        self.assertEqual(r[-1].baseline,1e6)
+        self.assertNotIn(Signal.SUSTAINED_DECREASE,[a.signal for a in r])
+
+    def test_zero_interrupts_lower_regime(self):
+        r=trace([1]*12+[1e6]*20+[1]*3+[0]+[1]*5)
+        self.assertNotIn(Signal.SUSTAINED_DECREASE,[a.signal for a in r])
+        self.assertEqual(r[-1].baseline,1e6)
+
+    def test_normal_return_interrupts_lower_regime(self):
+        r=trace([1]*12+[1e6]*20+[1]*3+[1e6]+[1]*5)
+        self.assertNotIn(Signal.SUSTAINED_DECREASE,[a.signal for a in r])
+        self.assertEqual(r[-1].baseline,1e6)
+
+    def test_repeated_adoption_after_downward_rebase(self):
+        r=trace([1]*12+[1e6]*20+[1]*12+[1e6]*20)
+        self.assertEqual(sum(a.signal==Signal.SUSTAINED_INCREASE for a in r),2)
+        self.assertEqual(sum(a.signal==Signal.SUSTAINED_DECREASE for a in r),1)
+        self.assertEqual(r[-1].baseline,1e6)
