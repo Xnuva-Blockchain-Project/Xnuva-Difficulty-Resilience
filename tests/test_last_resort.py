@@ -55,3 +55,27 @@ class LastResort(unittest.TestCase):
     def test_repeated_review_never_actuates(self):
         self.assertEqual({assess(fixture()) for _ in range(100)},{Status.REVIEW})
         self.assertNotIn("activate",[s.value for s in Status])
+
+    def test_exact_24h_boundary(self):
+        e=fixture()
+        boundary=Fraction(1<<256,decode(e.required_bits)+1)/86400
+        self.assertEqual(assess(replace(e,stable_rate=boundary)),Status.MONITOR)
+        self.assertEqual(assess(replace(e,stable_rate=boundary*Fraction(999,1000))),Status.REVIEW)
+
+    def test_exact_eightfold_boundary(self):
+        e=replace(fixture(),stable_rate=Fraction(10))
+        windows=tuple(Window(i*60,(i+1)*60,4800) for i in range(3))
+        self.assertEqual(assess(replace(e,windows=windows)),Status.REVIEW)
+        self.assertEqual(assess(replace(e,windows=windows[:2]+(Window(120,180,4799),))),Status.MONITOR)
+
+    def test_gate_cross_product(self):
+        from itertools import product
+        for verified,exhausted,growth,surge,escalated,fresh in product((False,True),repeat=6):
+            e=fixture()
+            w=e.windows if surge else tuple(Window(v.start,v.end,0) for v in e.windows)
+            a=assess(replace(e,verified_current_chain=verified,
+                ordinary_measures_exhausted=exhausted,sustained_growth=growth,
+                windows=w,required_bits=e.required_bits if escalated else BASE,
+                current_time=180 if fresh else 481))
+            self.assertEqual(a==Status.REVIEW,
+                verified and exhausted and not growth and surge and escalated and fresh)
