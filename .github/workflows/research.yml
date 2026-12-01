@@ -90,6 +90,8 @@ jobs:
           /tmp/resilience-network-policy-test
           "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/defensive_assessment_test.cpp -o /tmp/resilience-defensive-test
           /tmp/resilience-defensive-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/tip_observation_test.cpp -o /tmp/resilience-tip-observation-test
+          /tmp/resilience-tip-observation-test
   pinned-engine:
     runs-on: ubuntu-latest
     timeout-minutes: 40
