@@ -36,6 +36,8 @@ jobs:
           cat volatility-results.json
           python -m resilience.volatility_retarget > volatility-retarget-results.json
           cat volatility-retarget-results.json
+          python -m resilience.multiscale > multiscale-results.json
+          cat multiscale-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: circuit-breaker-${{ matrix.python }}
@@ -48,6 +50,7 @@ jobs:
             distributed-breaker-results.json
             volatility-results.json
             volatility-retarget-results.json
+            multiscale-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
