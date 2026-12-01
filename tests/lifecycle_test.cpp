@@ -58,6 +58,9 @@ int main() {
     l.stop();
     check(!l.can_submit(s,"parent-B",k));
     check(l.tick(s,"parent-B",k,t+32s)==A::cancel_and_join);
+    l.start();
+    check(l.tick(s,"parent-B",k,t+32s)==A::cancel_and_join);
+    l.stop();
     l.joined();
     check(l.tick(s,"parent-B",k,t+32s)==A::idle);
     std::cout<<n<<" lifecycle transition checks PASS\n";
