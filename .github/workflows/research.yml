@@ -46,3 +46,5 @@ jobs:
           /tmp/resilience-controller-scenarios
           "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/lifecycle_test.cpp -o /tmp/resilience-lifecycle-test
           /tmp/resilience-lifecycle-test
+          "$CXX" -std=c++20 -pthread -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/worker_test.cpp -o /tmp/resilience-worker-test
+          timeout 30s /tmp/resilience-worker-test
