@@ -94,6 +94,8 @@ jobs:
           /tmp/resilience-tip-observation-test
           "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/adaptive_profile_test.cpp -o /tmp/resilience-adaptive-profile-test
           /tmp/resilience-adaptive-profile-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/statistical_profile_test.cpp -o /tmp/resilience-statistical-profile-test
+          /tmp/resilience-statistical-profile-test
   pinned-engine:
     runs-on: ubuntu-latest
     timeout-minutes: 40
