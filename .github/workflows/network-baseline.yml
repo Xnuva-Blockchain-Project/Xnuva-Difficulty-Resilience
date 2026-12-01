@@ -1,0 +1,51 @@
+name: RC06 isolated Aurzola network baseline
+on:
+  push:
+    branches: ['qualification/rc01-batch-01']
+    paths:
+      - 'qualification/network/**'
+      - '.github/workflows/network-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regtest-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xnuva-Blockchain-Project/Aurzola
+          ref: c3188c212d59bc2c02d021ee39f39773b6f899a1
+          path: dependencies/aurzola
+          persist-credentials: false
+      - name: Verify source and install build prerequisites
+        run: |
+          set -euo pipefail
+          test "$(git -C dependencies/aurzola rev-parse HEAD)" = c3188c212d59bc2c02d021ee39f39773b6f899a1
+          git -C dependencies/aurzola submodule update --init modules/localisation
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config libboost-dev libevent-dev libsqlite3-dev libssl-dev
+      - name: Build independent headless baseline
+        run: |
+          set -euo pipefail
+          cmake -S dependencies/aurzola/aurzola-core -B build-baseline -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_IPC=OFF -DENABLE_WALLET=ON -DTAO_ENABLE_RANDOMX=ON -DAURZOLA_NATIVE_CPU_MINING=ON -DBUILD_GUI=OFF -DBUILD_TESTS=OFF -DBUILD_TESTING=OFF
+          cmake --build build-baseline --parallel 2 --target bitcoind bitcoin-cli
+          test -x build-baseline/bin/aurzolad
+          test -x build-baseline/bin/aurzola-cli
+          sha256sum build-baseline/bin/aurzolad build-baseline/bin/aurzola-cli > baseline-binaries.sha256
+      - name: Test real isolated competing chains
+        run: |
+          set -euo pipefail
+          timeout 1800s python -u qualification/network/regtest_baseline.py --bin build-baseline/bin | tee network-baseline.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-baseline-evidence
+          path: |
+            baseline-binaries.sha256
+            network-baseline.log
+          if-no-files-found: warn

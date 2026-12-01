@@ -1,13 +1,15 @@
 name: Difficulty research checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   research:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.10', '3.12']
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -15,7 +17,135 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s tests -v
       - run: python -m resilience.simulate
-      - name: Compile and exercise consensus-neutral controller
+      - run: python -m resilience.stress
+      - name: Run timed circuit breaker experiment
         run: |
-          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Iinclude tests/controller_test.cpp -o /tmp/resilience-controller-test
+          python -m resilience.circuit_breaker > circuit-breaker-results.json
+          cat circuit-breaker-results.json
+          python -m resilience.circuit_breaker_long > circuit-breaker-long-results.json
+          cat circuit-breaker-long-results.json
+          python -m resilience.circuit_breaker_compliance > circuit-breaker-compliance-results.json
+          cat circuit-breaker-compliance-results.json
+          python -m resilience.anomaly_experiment > anomaly-results.json
+          cat anomaly-results.json
+          python -m resilience.cooldown_experiment > cooldown-results.json
+          cat cooldown-results.json
+          python -m resilience.distributed_breaker > distributed-breaker-results.json
+          cat distributed-breaker-results.json
+          python -m resilience.volatility_experiment > volatility-results.json
+          cat volatility-results.json
+          python -m resilience.volatility_retarget > volatility-retarget-results.json
+          cat volatility-retarget-results.json
+          python -m resilience.multiscale > multiscale-results.json
+          cat multiscale-results.json
+          python -m resilience.statistical_warning > statistical-warning-results.json
+          cat statistical-warning-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuit-breaker-${{ matrix.python }}
+          path: |
+            circuit-breaker-results.json
+            circuit-breaker-long-results.json
+            circuit-breaker-compliance-results.json
+            anomaly-results.json
+            cooldown-results.json
+            distributed-breaker-results.json
+            volatility-results.json
+            volatility-retarget-results.json
+            multiscale-results.json
+            statistical-warning-results.json
+  controller:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        mode: [release, debug, ubsan]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run RC01
+        env:
+          CXX: ${{ matrix.compiler }}
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          "$CXX" --version
+          case "$MODE" in
+            release) flags=(-O2 -DNDEBUG);;
+            debug) flags=(-O0 -g -D_GLIBCXX_ASSERTIONS);;
+            ubsan) flags=(-O1 -g -fsanitize=undefined -fno-sanitize-recover=all);;
+          esac
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/controller_test.cpp -o /tmp/resilience-controller-test
           /tmp/resilience-controller-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/controller_scenarios.cpp -o /tmp/resilience-controller-scenarios
+          /tmp/resilience-controller-scenarios
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/lifecycle_test.cpp -o /tmp/resilience-lifecycle-test
+          /tmp/resilience-lifecycle-test
+          "$CXX" -std=c++20 -pthread -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/worker_test.cpp -o /tmp/resilience-worker-test
+          timeout 30s /tmp/resilience-worker-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/evidence_test.cpp -o /tmp/resilience-evidence-test
+          /tmp/resilience-evidence-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/network_policy_test.cpp -o /tmp/resilience-network-policy-test
+          /tmp/resilience-network-policy-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/defensive_assessment_test.cpp -o /tmp/resilience-defensive-test
+          /tmp/resilience-defensive-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/tip_observation_test.cpp -o /tmp/resilience-tip-observation-test
+          /tmp/resilience-tip-observation-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/adaptive_profile_test.cpp -o /tmp/resilience-adaptive-profile-test
+          /tmp/resilience-adaptive-profile-test
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/statistical_profile_test.cpp -o /tmp/resilience-statistical-profile-test
+          /tmp/resilience-statistical-profile-test
+  pinned-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Xnuva-Blockchain-Project/Xnuva-Mining-Module
+          ref: 57fbf4ad24149f08f6ff51f7052c195653aabc1f
+          path: dependencies/mining
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xnuva-Blockchain-Project/Xnuva-RandomX-Engine
+          ref: 908a466710c252cc7f19563018d0924f24658d5c
+          path: dependencies/randomx
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Xnuva-Blockchain-Project/Xnuva
+          ref: 853a3171ece198f60b5125a16dca83d68a8f53c3
+          path: dependencies/vendor
+          sparse-checkout: src/randomx
+          persist-credentials: false
+      - name: Verify dependency pins and compile
+        run: |
+          set -euo pipefail
+          test "$(git -C dependencies/mining rev-parse HEAD)" = 57fbf4ad24149f08f6ff51f7052c195653aabc1f
+          test "$(git -C dependencies/randomx rev-parse HEAD)" = 908a466710c252cc7f19563018d0924f24658d5c
+          test "$(git -C dependencies/vendor rev-parse HEAD)" = 853a3171ece198f60b5125a16dca83d68a8f53c3
+          cmake -S qualification/engine -B build-engine -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DMINING_SOURCE="$PWD/dependencies/mining" -DRANDOMX_SOURCE="$PWD/dependencies/randomx" -DRANDOMX_FOUNDATION_SOURCE_DIR="$PWD/dependencies/vendor/src/randomx"
+          cmake --build build-engine --parallel 2
+      - name: Run pinned engine qualification
+        run: |
+          set -euo pipefail
+          ctest --test-dir build-engine -N
+          ctest --test-dir build-engine --output-on-failure --timeout 600 --parallel 1 --output-junit "$PWD/engine-results.xml"
+          python - <<'PY'
+          import xml.etree.ElementTree as E
+          cases = E.parse("engine-results.xml").findall(".//testcase")
+          expected = {"xnuva_mining_tests", "xnuva_scrypt_vector", "randomx-v2-preparation-cancellation", "randomx-v2-concurrent-worker-equivalence", "randomx-v2-accelerated-worker-equivalence", "randomx-full-memory-v2-equivalence", "randomx-foundation-v2-vectors", "resilience_engine_test"}
+          assert len(cases) == len(expected) and {c.attrib["name"] for c in cases} == expected, "unexpected test inventory"
+          assert all(not list(c.iter("failure")) and not list(c.iter("error")) and not list(c.iter("skipped")) for c in cases)
+          print("All eight expected pinned engine tests completed")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-engine-evidence
+          path: |
+            engine-results.xml
+            build-engine/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
