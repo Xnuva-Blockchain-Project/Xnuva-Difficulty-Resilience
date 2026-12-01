@@ -1,8 +1,10 @@
 """Offline timed circuit-breaker experiment; never used by a node.
 
-Global mode idealizes a simultaneous halt by ALL miners, with no private
+Global mode defaults to a simultaneous halt by ALL miners, with no private
 work during the pause. This optimistic bound is NOT an implementable
-consensus design. CPU-only mode leaves the competing miner unrestricted.
+consensus design. Optional competing_fraction_during_pause models partial
+or full noncompliance on the public chain, NOT private work or rejection.
+CPU-only mode leaves the competing miner unrestricted.
 Legacy retarget arithmetic is identical in all experiments.
 """
 from dataclasses import dataclass
@@ -26,7 +28,8 @@ class Result:
     capped: bool
 
 
-def run(events, horizon, seed, *, mode="none", pause=0, max_blocks=100000):
+def run(events, horizon, seed, *, mode="none", pause=0, max_blocks=100000,
+        competing_fraction_during_pause=0.0):
     """Rates in units of expected CPU work per second at BASE.
 
     Each event is (elapsed seconds, CPU rate, competing rate).
@@ -36,6 +39,9 @@ def run(events, horizon, seed, *, mode="none", pause=0, max_blocks=100000):
     """
     if (mode not in ("none", "all", "cpu") or
         not math.isfinite(pause) or pause < 0 or
+        not math.isfinite(competing_fraction_during_pause) or
+        not 0 <= competing_fraction_during_pause <= 1 or
+        (mode != "all" and competing_fraction_during_pause != 0) or
         (mode == "none") != (pause == 0) or
         not math.isfinite(horizon) or horizon <= 0 or max_blocks < 1 or
         not events or events[0][0] != 0 or
@@ -68,7 +74,7 @@ def run(events, horizon, seed, *, mode="none", pause=0, max_blocks=100000):
             if active:
                 cr = 0.0
                 if mode == "all":
-                    ar = 0.0
+                    ar *= competing_fraction_during_pause
             total = cr+ar
             capacity = (end-now)*total
             if total > 0 and budget < capacity:
