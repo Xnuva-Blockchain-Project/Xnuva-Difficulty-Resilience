@@ -3,8 +3,10 @@
 A serialized supervisor extends RC01 with explicit intent, parent/job binding,
 cancellation-and-join acknowledgement, a fresh submission gate and bounded
 exponential retry delays (1–32 seconds). It never starts mining without user
-intent, reuses a cancelled job, or changes difficulty. The caller must join the
-old worker before starting another.
+intent or changes difficulty. The caller must join the old worker before
+starting another. A previously offered template may be retried only after
+join and fresh validation; the adapter owns unique attempt IDs and filters
+late events.
 
 This is a decision layer, not a real asynchronous mining worker implementation.
 The adapter must serialize calls, deliver exactly one failure event per failed
