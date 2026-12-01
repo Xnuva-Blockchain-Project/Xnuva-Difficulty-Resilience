@@ -29,3 +29,22 @@ design, require proof of deterministic validation, progress when chain time
 stops, private-work resistance, bounded repeat-trigger exposure, mixed-version
 activation safety, and sustained CPU accessibility under noncooperation.
 If these cannot be demonstrated, keep network-wide suspension disabled.
+
+## Owner priority clarification — 1 December 2026
+
+Reinforce Aurzola Phoenix and the reusable resilience architecture rather
+than redesigning obsolete ERA miners or making universal legacy-miner
+compliance a prerequisite for advisory research. Continue independent,
+consensus-preserving operational and stale-tip recovery during the legacy
+Scrypt period. Preserve historical chain continuity and balances, original
+difficulty rules and existing validation. The planned RandomX transition
+requires its own coordinated activation and qualification; it is not an
+assumption that existing Scrypt difficulties will recover automatically.
+
+The circuit breaker remains an additional last-resort mechanism, never
+a substitute for ordinary protection or recovery. Legacy noncompliance
+is a known limitation of any voluntary pause, not a reason to retrofit
+old software. Continue research on the upgraded architecture, but do not
+relax deterministic consensus, compatibility or no-unintended-fork gates
+for any future enforcement proposal. No production suspension or new
+consensus rule authorized by this clarification.
