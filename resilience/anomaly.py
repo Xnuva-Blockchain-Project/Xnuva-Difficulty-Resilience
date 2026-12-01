@@ -17,6 +17,7 @@ class Signal(str, Enum):
     SUSTAINED_INCREASE="sustained_increase"
     POWER_COLLAPSE="power_collapse"
     LOW_POWER="low_power"
+    SUSTAINED_DECREASE="sustained_decrease"
 
 @dataclass(frozen=True)
 class Assessment:
@@ -45,6 +46,7 @@ class Detector:
         """Call on reorg, observation gap or session/clock discontinuity."""
         self.normal=deque(maxlen=self.history)
         self.high=deque(maxlen=self.persistence)
+        self.low=deque(maxlen=self.persistence)
         self.high_peak=None
         self.last_end=None
 
@@ -68,9 +70,13 @@ class Detector:
         # not the earlier increase came from legitimate adoption.
         if self.high_peak is not None and rate<=self.high_peak*self.collapse_ratio:
             self.high.clear()
+            self.low.clear()
+            if rate>0:
+                self.low.append(rate)
             self.high_peak=None
             return Assessment(Signal.POWER_COLLAPSE,rate,base,ratio)
         if ratio>=self.surge_ratio:
+            self.low.clear()
             self.high.append(rate)
             self.high_peak=max(rate,self.high_peak or rate)
             if len(self.high)>=self.persistence:
@@ -82,7 +88,20 @@ class Detector:
             return Assessment(Signal.SURGE_UNRESOLVED,rate,base,ratio)
         self.high.clear()
         if ratio<=self.collapse_ratio:
+            # Do not rebase on zero observed work. A sustained positive
+            # lower regime can establish a new baseline without permission
+            # to mine, pause or change consensus.
+            if rate==0:
+                self.low.clear()
+            else:
+                self.low.append(rate)
+                if len(self.low)>=self.persistence:
+                    self.normal=deque([median(self.low)]*self.warmup,maxlen=self.history)
+                    self.low.clear()
+                    self.high_peak=None
+                    return Assessment(Signal.SUSTAINED_DECREASE,rate,base,ratio)
             return Assessment(Signal.LOW_POWER,rate,base,ratio)
+        self.low.clear()
         # Learn ordinary variation and sustained moderate growth. Freeze
         # the baseline on very low or unresolved high power.
         self.normal.append(rate)
