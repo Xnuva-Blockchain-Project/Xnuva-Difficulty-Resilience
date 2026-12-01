@@ -22,10 +22,14 @@ jobs:
         run: |
           python -m resilience.circuit_breaker > circuit-breaker-results.json
           cat circuit-breaker-results.json
+          python -m resilience.circuit_breaker_long > circuit-breaker-long-results.json
+          cat circuit-breaker-long-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: circuit-breaker-${{ matrix.python }}
-          path: circuit-breaker-results.json
+          path: |
+            circuit-breaker-results.json
+            circuit-breaker-long-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
