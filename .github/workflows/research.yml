@@ -28,6 +28,8 @@ jobs:
           cat circuit-breaker-compliance-results.json
           python -m resilience.anomaly_experiment > anomaly-results.json
           cat anomaly-results.json
+          python -m resilience.cooldown_experiment > cooldown-results.json
+          cat cooldown-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: circuit-breaker-${{ matrix.python }}
@@ -36,6 +38,7 @@ jobs:
             circuit-breaker-long-results.json
             circuit-breaker-compliance-results.json
             anomaly-results.json
+            cooldown-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
