@@ -25,7 +25,7 @@ SCENARIOS={
     "gradual_adoption":([(0,1)]+[(3600+i*300,2**i) for i in range(1,21)],None),
     "power_loss":([(0,1),(3600,0)],None),
 }
-def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None):
+def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None, stat_observer=None):
     if width<=0 or horizon%width or horizon<=0:
         raise ValueError("invalid observation horizon")
     rng=random.Random(seed)
@@ -35,6 +35,8 @@ def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None):
     boundary=width
     idx=blocks=work=reviews=0
     windows=deque(maxlen=3)
+    exposure=0.0
+    window_blocks=0
     first_review=None
     peak=1.0
     growth=False
@@ -54,7 +56,10 @@ def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None):
         end=min(boundary,next_event,horizon)
         capacity=(end-now)*rate
         if rate>0 and budget<capacity:
-            now+=budget/rate
+            delta=budget/rate
+            exposure+=delta/(300*rel)
+            window_blocks+=1
+            now+=delta
             work+=(1<<256)//(target+1)
             history.append((history[-1][0]+1,int(now),bits))
             blocks+=1
@@ -62,8 +67,13 @@ def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None):
             budget=rng.expovariate(1)
             continue
         budget-=capacity
+        exposure+=(end-now)/(300*rel)
         now=end
         if now==boundary:
+            if stat_observer is not None:
+                stat_observer(boundary,window_blocks,exposure,bits,peak)
+            exposure=0.0
+            window_blocks=0
             if observer is not None:
                 observer(boundary,work,bits,peak)
             a=detector.observe(work=work,start=boundary-width,end=boundary)
