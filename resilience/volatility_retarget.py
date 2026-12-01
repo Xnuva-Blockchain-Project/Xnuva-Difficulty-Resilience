@@ -25,7 +25,7 @@ SCENARIOS={
     "gradual_adoption":([(0,1)]+[(3600+i*300,2**i) for i in range(1,21)],None),
     "power_loss":([(0,1),(3600,0)],None),
 }
-def run(events, width, seed, horizon=21600, max_blocks=100000):
+def run(events, width, seed, horizon=21600, max_blocks=100000, observer=None):
     if width<=0 or horizon%width or horizon<=0:
         raise ValueError("invalid observation horizon")
     rng=random.Random(seed)
@@ -64,6 +64,8 @@ def run(events, width, seed, horizon=21600, max_blocks=100000):
         budget-=capacity
         now=end
         if now==boundary:
+            if observer is not None:
+                observer(boundary,work,bits,peak)
             a=detector.observe(work=work,start=boundary-width,end=boundary)
             if a.signal==Signal.SUSTAINED_INCREASE: growth=True
             if a.signal in (Signal.POWER_COLLAPSE,Signal.LOW_POWER,Signal.SUSTAINED_DECREASE):
