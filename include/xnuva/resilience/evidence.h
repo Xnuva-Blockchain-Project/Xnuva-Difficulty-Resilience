@@ -53,9 +53,10 @@ inline Evidence assess(const Parent& current,
     std::set<std::string> groups;
     for(const auto& entry:latest) {
         const auto& o=*entry.second;
-        if(!o.connected || now-o.observed>=lifetime) continue;
-        if(ambiguous.count(entry.first) || o.relation==Relation::verified_conflict)
-            return Evidence::conflicting;
+        if(now-o.observed>=lifetime) continue;
+        if(ambiguous.count(entry.first)) return Evidence::conflicting;
+        if(!o.connected) continue;
+        if(o.relation==Relation::verified_conflict) return Evidence::conflicting;
         if(!o.group.empty() && o.relation==Relation::exact_parent && o.parent==current)
             groups.insert(o.group);
     }
