@@ -32,6 +32,8 @@ jobs:
           cat cooldown-results.json
           python -m resilience.distributed_breaker > distributed-breaker-results.json
           cat distributed-breaker-results.json
+          python -m resilience.volatility_experiment > volatility-results.json
+          cat volatility-results.json
       - uses: actions/upload-artifact@v4
         with:
           name: circuit-breaker-${{ matrix.python }}
@@ -42,6 +44,7 @@ jobs:
             anomaly-results.json
             cooldown-results.json
             distributed-breaker-results.json
+            volatility-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
