@@ -44,3 +44,5 @@ jobs:
           /tmp/resilience-controller-test
           "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/controller_scenarios.cpp -o /tmp/resilience-controller-scenarios
           /tmp/resilience-controller-scenarios
+          "$CXX" -std=c++17 -Wall -Wextra -Werror -pedantic "${flags[@]}" -Iinclude tests/lifecycle_test.cpp -o /tmp/resilience-lifecycle-test
+          /tmp/resilience-lifecycle-test
