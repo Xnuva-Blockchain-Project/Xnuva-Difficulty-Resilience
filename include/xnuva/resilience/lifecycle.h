@@ -30,7 +30,7 @@ private:
     Time retry_{Time::min()};
 public:
     void start() noexcept { intent_=Intent::mine; }
-    void stop() noexcept { intent_=Intent::stopped; }
+    void stop() noexcept { intent_=Intent::stopped; if(active_) cancelling_=true; }
     void joined() noexcept { active_.reset(); cancelling_=false; }
     // Call once for each failed attempt, after cancelling any active worker.
     // Late or duplicate failure notifications must be filtered by the adapter.
