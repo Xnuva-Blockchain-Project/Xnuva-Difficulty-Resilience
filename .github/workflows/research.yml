@@ -18,6 +18,14 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m resilience.simulate
       - run: python -m resilience.stress
+      - name: Run timed circuit breaker experiment
+        run: |
+          python -m resilience.circuit_breaker > circuit-breaker-results.json
+          cat circuit-breaker-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuit-breaker-${{ matrix.python }}
+          path: circuit-breaker-results.json
   controller:
     runs-on: ubuntu-latest
     strategy:
